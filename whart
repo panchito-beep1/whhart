@@ -1,0 +1,176 @@
+-- AGAR UI Library
+local Library = {}
+
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Players = game:GetService("Players")
+
+local Theme = {
+    Background = Color3.fromRGB(15,15,15),
+    Section = Color3.fromRGB(20,20,20),
+    Border = Color3.fromRGB(0,150,255),
+    Text = Color3.fromRGB(255,255,255),
+    Accent = Color3.fromRGB(0,120,255)
+}
+
+function Library:CreateWindow(Config)
+    local Gui = Instance.new("ScreenGui")
+    Gui.Name = "AGAR_UI"
+    Gui.ResetOnSpawn = false
+    Gui.Parent = game:GetService("CoreGui")
+
+    local Main = Instance.new("Frame")
+    Main.Parent = Gui
+    Main.Size = UDim2.fromOffset(850,500)
+    Main.Position = UDim2.fromScale(.5,.5)
+    Main.AnchorPoint = Vector2.new(.5,.5)
+    Main.BackgroundColor3 = Theme.Background
+    Main.BorderColor3 = Theme.Border
+
+    local Title = Instance.new("TextLabel")
+    Title.Parent = Main
+    Title.Size = UDim2.new(1,0,0,30)
+    Title.BackgroundTransparency = 1
+    Title.Text = Config.Title or "AGAR WARE"
+    Title.TextColor3 = Theme.Text
+    Title.Font = Enum.Font.Code
+    Title.TextXAlignment = Enum.TextXAlignment.Left
+
+    local Sidebar = Instance.new("Frame")
+    Sidebar.Parent = Main
+    Sidebar.Size = UDim2.new(0,130,1,-35)
+    Sidebar.Position = UDim2.fromOffset(5,30)
+    Sidebar.BackgroundColor3 = Theme.Section
+
+    local TabHolder = Instance.new("Frame")
+    TabHolder.Parent = Main
+    TabHolder.Size = UDim2.new(1,-145,1,-40)
+    TabHolder.Position = UDim2.fromOffset(140,35)
+    TabHolder.BackgroundTransparency = 1
+
+    local Window = {}
+
+    function Window:CreateTab(Name)
+        local Button = Instance.new("TextButton")
+        Button.Parent = Sidebar
+        Button.Size = UDim2.new(1,-10,0,30)
+        Button.Position = UDim2.fromOffset(5,#Sidebar:GetChildren()*35)
+        Button.Text = Name
+        Button.Font = Enum.Font.Code
+        Button.TextColor3 = Theme.Text
+        Button.BackgroundColor3 = Theme.Section
+
+        local TabFrame = Instance.new("ScrollingFrame")
+        TabFrame.Parent = TabHolder
+        TabFrame.Size = UDim2.fromScale(1,1)
+        TabFrame.Visible = false
+        TabFrame.CanvasSize = UDim2.new()
+
+        Button.MouseButton1Click:Connect(function()
+            for _,v in pairs(TabHolder:GetChildren()) do
+                if v:IsA("ScrollingFrame") then
+                    v.Visible = false
+                end
+            end
+            TabFrame.Visible = true
+        end)
+
+        local Tab = {}
+
+        function Tab:CreateSection(Name)
+            local Section = Instance.new("Frame")
+            Section.Parent = TabFrame
+            Section.Size = UDim2.fromOffset(250,250)
+            Section.BackgroundColor3 = Theme.Section
+            Section.BorderColor3 = Theme.Border
+
+            local Label = Instance.new("TextLabel")
+            Label.Parent = Section
+            Label.Size = UDim2.new(1,0,0,25)
+            Label.BackgroundTransparency = 1
+            Label.Text = Name
+            Label.Font = Enum.Font.Code
+            Label.TextColor3 = Theme.Text
+
+            local Layout = Instance.new("UIListLayout")
+            Layout.Parent = Section
+            Layout.Padding = UDim.new(0,4)
+
+            local SectionAPI = {}
+
+            function SectionAPI:CreateButton(Config)
+                local Button = Instance.new("TextButton")
+                Button.Parent = Section
+                Button.Size = UDim2.new(1,-10,0,25)
+                Button.Text = Config.Name
+
+                Button.MouseButton1Click:Connect(function()
+                    if Config.Callback then
+                        Config.Callback()
+                    end
+                end)
+            end
+
+            function SectionAPI:CreateToggle(Config)
+                local Toggle = Instance.new("TextButton")
+                Toggle.Parent = Section
+                Toggle.Size = UDim2.new(1,-10,0,25)
+
+                local State = Config.Default or false
+
+                local function Update()
+                    Toggle.Text = Config.Name.." ["..(State and "ON" or "OFF").."]"
+                end
+
+                Update()
+
+                Toggle.MouseButton1Click:Connect(function()
+                    State = not State
+                    Update()
+
+                    if Config.Callback then
+                        Config.Callback(State)
+                    end
+                end)
+            end
+
+            function SectionAPI:CreateSlider(Config)
+                local Holder = Instance.new("Frame")
+                Holder.Parent = Section
+                Holder.Size = UDim2.new(1,-10,0,40)
+
+                local Value = Config.Default or Config.Min
+
+                local Button = Instance.new("TextButton")
+                Button.Parent = Holder
+                Button.Size = UDim2.new(1,0,1,0)
+
+                Button.Text =
+                    Config.Name.." ["..Value.."]"
+
+                -- slider implementation here
+            end
+
+            return SectionAPI
+        end
+
+        return Tab
+    end
+
+    function Window:Notify(Text, Time)
+        local Notification = Instance.new("TextLabel")
+        Notification.Parent = Gui
+        Notification.Size = UDim2.fromOffset(250,40)
+        Notification.Position = UDim2.new(1,-260,1,-60)
+        Notification.Text = Text
+        Notification.BackgroundColor3 = Theme.Section
+
+        task.delay(Time or 3,function()
+            Notification:Destroy()
+        end)
+    end
+
+    return Window
+end
+
+return Library
